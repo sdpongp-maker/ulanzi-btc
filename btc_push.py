@@ -8,9 +8,9 @@ TOPIC = "supertommo_btc/custom"
 
 
 def fetch_and_publish():
-  url = "https://api.binance.com/api/v3/ticker/price?symbol=BTCUSDT"
+  url = "https://api.coinbase.com/v2/prices/BTC-USD/spot"
   res = requests.get(url, timeout=10).json()
-  price = float(res["price"])
+  price = float(res["data"]["amount"])
 
   payload = {
       "text": f"BTC ${price:,.0f}",
