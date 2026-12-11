@@ -9,8 +9,8 @@ PORT = 1883
 MQTT_PREFIX = "btc_price"       # เช็กให้ตรงกับช่อง Prefix ในแอป Ulanzi Studio
 MAC_LAST4 = "e600"              # 4 ตัวท้ายของเครื่อง
 
-COLOR_UP = "#00FF00"            # สีเขียว (ราคาขึ้น)
-COLOR_DOWN = "#FF0000"          # สีแดง (ราคาลง)
+COLOR_UP = "#22E58B"            # เขียวมินต์ (ราคาขึ้น)
+COLOR_DOWN = "#FF4D4D"          # แดงส้ม (ราคาลง)
 # ==============================================
 
 def get_btc_data():
@@ -56,7 +56,7 @@ def get_xau_data():
 def main():
     topic_prefix = f"{MQTT_PREFIX}_{MAC_LAST4.lower()}"
 
-    # 1. อัปเดตแอป BTC (ราคาเขียว/แดง / Block Height สีส้ม)
+    # 1. อัปเดตแอป BTC (ราคาเขียวมินต์/แดงส้ม / Block Height สีส้ม)
     btc_price, btc_color = get_btc_data()
     block_height = get_block_height()
     btc_payload = {
@@ -90,7 +90,7 @@ def main():
     print(f"Sent BTC: {btc_price} ({btc_color}) | {block_height}")
     time.sleep(1)
 
-    # 2. อัปเดตแอป XAU (XAUUSD สีทอง / ราคาเขียว/แดง)
+    # 2. อัปเดตแอป XAU (XAUUSD สีทอง / ราคาเขียวมินต์/แดงส้ม)
     xau_price, xau_color = get_xau_data()
     xau_payload = {
         "text": [
