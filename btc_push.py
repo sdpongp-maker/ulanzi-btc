@@ -16,14 +16,14 @@ def get_btc_price():
     res = requests.get(url, timeout=10)
     res.raise_for_status()
     price = float(res.json()["data"]["amount"])
-    return f"{price:,.0f} USD"
+    return f"{price:.0f} USD"
 
 def get_block_height():
     url = "https://mempool.space/api/blocks/tip/height"
     res = requests.get(url, timeout=10)
     res.raise_for_status()
     height = int(res.text.strip())
-    return f"#{height:,}"
+    return f"#{height}"
 
 def main():
     price_text = get_btc_price()
