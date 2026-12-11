@@ -120,18 +120,19 @@ def main():
     print(f"Sent XAUUSD: {xau_price} ({xau_color})")
     time.sleep(1)
 
-    # 3. หน้า Block Height (ตัวเลขสีขาวใหญ่เต็มจอกลางหน้า)
+    # 3. หน้า Block Height (6 หลักใช้ฟอนต์ 10 / ถ้าขึ้น 7 หลักลดเป็นฟอนต์ 8 อัตโนมัติ)
     block_height = get_block_height()
+    block_font = 8 if len(block_height) >= 7 else 10
     block_payload = {
         "text": [
             {
                 "content": block_height,
-                "fontHeight": 10,
+                "fontHeight": block_font,
                 "color": COLOR_WHITE,
                 "align": "center",
                 "valign": "middle",
                 "rect": [0, 0, 52, 16],
-                "charSpacing": 0
+                "charSpacing": 1
             }
         ]
     }
@@ -141,7 +142,7 @@ def main():
         hostname=BROKER,
         port=PORT
     )
-    print(f"Sent Block Height: {block_height}")
+    print(f"Sent Block Height: {block_height} (fontHeight: {block_font})")
 
 if __name__ == "__main__":
     main()
