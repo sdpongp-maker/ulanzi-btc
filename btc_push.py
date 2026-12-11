@@ -6,7 +6,7 @@ import paho.mqtt.publish as publish
 # ================= ตั้งค่าตรงนี้ =================
 BROKER = "broker.hivemq.com"
 PORT = 1883
-MQTT_PREFIX = "supertommo_btc"  # ต้องตรงกับช่อง Prefix ในแอป Ulanzi Studio เป๊ะๆ (เช่น "ulanzi" หรือ "supertommo_btc")
+MQTT_PREFIX = "BTC Price"  # ต้องตรงกับช่อง Prefix ในแอป Ulanzi Studio เป๊ะๆ (เช่น "ulanzi" หรือ "BTC Price")
 MAC_LAST4 = "e600"              # 4 ตัวท้ายจาก ccc4b2c7e600
 APP_NAME = "btc"                # ชื่อ Custom App
 # ==============================================
