@@ -4,9 +4,9 @@ import requests
 import paho.mqtt.publish as publish
 
 # ================= ตั้งค่าตรงนี้ =================
-BROKER = "broker.emqx.io"       # แก้ให้ตรงกับในแอป Ulanzi Studio (เช่น broker.emqx.io หรือ broker.hivemq.com)
+BROKER = "broker.emqx.io"       # เช็กให้ตรงกับในแอป Ulanzi Studio
 PORT = 1883
-MQTT_PREFIX = "btc_price"       # ต้องตรงกับช่อง Prefix ในแอป Ulanzi Studio
+MQTT_PREFIX = "btc_price"       # เช็กให้ตรงกับช่อง Prefix ในแอป Ulanzi Studio
 MAC_LAST4 = "e600"              # 4 ตัวท้ายของเครื่อง
 APP_NAME = "btc"                # ชื่อ Custom App
 # ==============================================
@@ -16,24 +16,39 @@ def get_btc_price():
     res = requests.get(url, timeout=10)
     res.raise_for_status()
     price = float(res.json()["data"]["amount"])
-    return f"${price:,.0f}"
+    return f"{price:,.0f} USD"
+
+def get_block_height():
+    url = "https://mempool.space/api/blocks/tip/height"
+    res = requests.get(url, timeout=10)
+    res.raise_for_status()
+    height = int(res.text.strip())
+    return f"#{height:,}"
 
 def main():
     price_text = get_btc_price()
+    block_text = get_block_height()
     topic_prefix = f"{MQTT_PREFIX}_{MAC_LAST4.lower()}"
 
-    # 1. ส่งข้อมูลราคาเข้าไปสร้าง/อัปเดตแอป "btc" ก่อน
+    # 1. ส่งข้อมูล 2 บรรทัด (ราคาสีขาว / Block Height สีส้ม)
     payload = {
         "text": [
             {
                 "content": price_text,
-                "fontHeight": 10,
-                "x": 0,
-                "y": 0,
+                "fontHeight": 5,
+                "color": "#FFFFFF",
+                "align": "center",
+                "valign": "middle",
+                "rect": [0, 0, 52, 8],
+                "charSpacing": 1
+            },
+            {
+                "content": block_text,
+                "fontHeight": 5,
                 "color": "#F7931A",
                 "align": "center",
                 "valign": "middle",
-                "rect": [0, 0, 52, 16],
+                "rect": [0, 8, 52, 8],
                 "charSpacing": 1
             }
         ]
@@ -46,14 +61,14 @@ def main():
     )
     time.sleep(1)
 
-    # 2. ค่อยสั่งสลับหน้าจอมาที่แอป "btc" ทีหลัง
+    # 2. สั่งสลับหน้าจอมาที่แอป "btc"
     publish.single(
         topic=f"{topic_prefix}/switchDiyApp",
         payload=json.dumps({"name": APP_NAME}),
         hostname=BROKER,
         port=PORT
     )
-    print(f"Sent {price_text} & Switched to {topic_prefix}/custom/{APP_NAME}")
+    print(f"Sent {price_text} | {block_text} to {topic_prefix}/custom/{APP_NAME}")
 
 if __name__ == "__main__":
     main()
