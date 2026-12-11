@@ -8,14 +8,21 @@ BROKER = "broker.emqx.io"       # เช็กให้ตรงกับใน�
 PORT = 1883
 MQTT_PREFIX = "btc_price"       # เช็กให้ตรงกับช่อง Prefix ในแอป Ulanzi Studio
 MAC_LAST4 = "e600"              # 4 ตัวท้ายของเครื่อง
+
+COLOR_UP = "#00FF00"            # สีเขียว (ราคาขึ้น)
+COLOR_DOWN = "#FF0000"          # สีแดง (ราคาลง)
 # ==============================================
 
-def get_btc_price():
-    url = "https://api.coinbase.com/v2/prices/BTC-USD/spot"
+def get_btc_data():
+    # ใช้ Coinbase Exchange Stats เพื่อเทียบราคาล่าสุด (last) กับ 24 ชม. ก่อน (open)
+    url = "https://api.exchange.coinbase.com/products/BTC-USD/stats"
     res = requests.get(url, timeout=10)
     res.raise_for_status()
-    price = float(res.json()["data"]["amount"])
-    return f"{price:.0f} USD"
+    data = res.json()
+    price = float(data["last"])
+    open_price = float(data["open"])
+    color = COLOR_UP if price >= open_price else COLOR_DOWN
+    return f"{price:.0f} USD", color
 
 def get_block_height():
     url = "https://mempool.space/api/blocks/tip/height"
@@ -24,32 +31,40 @@ def get_block_height():
     height = int(res.text.strip())
     return f"#{height}"
 
-def get_xau_price():
+def get_xau_data():
     try:
-        url = "https://api.gold-api.com/price/XAU"
-        res = requests.get(url, timeout=10)
+        # ดึงราคาทองคำ Spot (XAU/USD) เทียบราคาปิดเมื่อวานจาก Yahoo Finance
+        url = "https://query1.finance.yahoo.com/v8/finance/chart/XAUUSD=X?interval=1d&range=2d"
+        headers = {"User-Agent": "Mozilla/5.0"}
+        res = requests.get(url, headers=headers, timeout=10)
         res.raise_for_status()
-        price = float(res.json()["price"])
+        meta = res.json()["chart"]["result"][0]["meta"]
+        price = float(meta["regularMarketPrice"])
+        prev_close = float(meta["chartPreviousClose"])
     except Exception:
-        # ตัวสำรองหาก API หลักขัดข้อง (อ้างอิงราคาทองคำ PAXG)
-        url = "https://api.coinbase.com/v2/prices/PAXG-USD/spot"
+        # ตัวสำรองหาก Yahoo Finance ขัดข้อง (อ้างอิงราคาทองคำ PAXG บน Coinbase)
+        url = "https://api.exchange.coinbase.com/products/PAXG-USD/stats"
         res = requests.get(url, timeout=10)
         res.raise_for_status()
-        price = float(res.json()["data"]["amount"])
-    return f"{price:.0f}"
+        data = res.json()
+        price = float(data["last"])
+        prev_close = float(data["open"])
+
+    color = COLOR_UP if price >= prev_close else COLOR_DOWN
+    return f"{price:.0f}", color
 
 def main():
     topic_prefix = f"{MQTT_PREFIX}_{MAC_LAST4.lower()}"
 
-    # 1. อัปเดตแอป BTC (2 บรรทัด: ราคาสีขาว / Block Height สีส้ม)
-    btc_price = get_btc_price()
+    # 1. อัปเดตแอป BTC (ราคาเขียว/แดง / Block Height สีส้ม)
+    btc_price, btc_color = get_btc_data()
     block_height = get_block_height()
     btc_payload = {
         "text": [
             {
                 "content": btc_price,
                 "fontHeight": 5,
-                "color": "#FFFFFF",
+                "color": btc_color,
                 "align": "center",
                 "valign": "middle",
                 "rect": [0, 0, 52, 8],
@@ -72,11 +87,11 @@ def main():
         hostname=BROKER,
         port=PORT
     )
-    print(f"Sent BTC: {btc_price} | {block_height}")
+    print(f"Sent BTC: {btc_price} ({btc_color}) | {block_height}")
     time.sleep(1)
 
-    # 2. อัปเดตแอป XAU (2 บรรทัด: XAUUSD สีทอง / ราคาสีขาว)
-    xau_price = get_xau_price()
+    # 2. อัปเดตแอป XAU (XAUUSD สีทอง / ราคาเขียว/แดง)
+    xau_price, xau_color = get_xau_data()
     xau_payload = {
         "text": [
             {
@@ -91,7 +106,7 @@ def main():
             {
                 "content": xau_price,
                 "fontHeight": 5,
-                "color": "#FFFFFF",
+                "color": xau_color,
                 "align": "center",
                 "valign": "middle",
                 "rect": [0, 8, 52, 8],
@@ -105,7 +120,7 @@ def main():
         hostname=BROKER,
         port=PORT
     )
-    print(f"Sent XAUUSD: {xau_price}")
+    print(f"Sent XAUUSD: {xau_price} ({xau_color})")
 
 if __name__ == "__main__":
     main()
