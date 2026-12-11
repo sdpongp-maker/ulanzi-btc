@@ -4,10 +4,10 @@ import requests
 import paho.mqtt.publish as publish
 
 # ================= ตั้งค่าตรงนี้ =================
-BROKER = "broker.hivemq.com"
+BROKER = "broker.emqx.io"       # แก้ให้ตรงกับในแอป Ulanzi Studio (เช่น broker.emqx.io หรือ broker.hivemq.com)
 PORT = 1883
-MQTT_PREFIX = "btc_price"  # ต้องตรงกับช่อง Prefix ในแอป Ulanzi Studio เป๊ะๆ (เช่น "ulanzi" หรือ "btc_price")
-MAC_LAST4 = "e600"              # 4 ตัวท้ายจาก ccc4b2c7e600
+MQTT_PREFIX = "btc_price"       # ต้องตรงกับช่อง Prefix ในแอป Ulanzi Studio
+MAC_LAST4 = "e600"              # 4 ตัวท้ายของเครื่อง
 APP_NAME = "btc"                # ชื่อ Custom App
 # ==============================================
 
@@ -21,17 +21,8 @@ def get_btc_price():
 def main():
     price_text = get_btc_price()
     topic_prefix = f"{MQTT_PREFIX}_{MAC_LAST4.lower()}"
-    
-    # 1. สั่งสลับหน้าจอ TC002 มาที่ Custom App ชื่อ "btc" ก่อน
-    publish.single(
-        topic=f"{topic_prefix}/switchDiyApp",
-        payload=json.dumps({"name": APP_NAME}),
-        hostname=BROKER,
-        port=PORT
-    )
-    time.sleep(1)
 
-    # 2. ส่งข้อมูลราคาเข้าไปแสดงผล
+    # 1. ส่งข้อมูลราคาเข้าไปสร้าง/อัปเดตแอป "btc" ก่อน
     payload = {
         "text": [
             {
@@ -47,14 +38,22 @@ def main():
             }
         ]
     }
-    
     publish.single(
         topic=f"{topic_prefix}/custom/{APP_NAME}",
         payload=json.dumps(payload),
         hostname=BROKER,
         port=PORT
     )
-    print(f"Switched & Sent {price_text} to {topic_prefix}/custom/{APP_NAME}")
+    time.sleep(1)
+
+    # 2. ค่อยสั่งสลับหน้าจอมาที่แอป "btc" ทีหลัง
+    publish.single(
+        topic=f"{topic_prefix}/switchDiyApp",
+        payload=json.dumps({"name": APP_NAME}),
+        hostname=BROKER,
+        port=PORT
+    )
+    print(f"Sent {price_text} & Switched to {topic_prefix}/custom/{APP_NAME}")
 
 if __name__ == "__main__":
     main()
