@@ -1,16 +1,14 @@
 name: Update BTC Price to Ulanzi
 
 on:
-  push:
-    branches:
-      - main
   schedule:
     - cron: '*/5 * * * *'
   workflow_dispatch:
 
 jobs:
-  send-btc-price:
+  update-price:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -18,10 +16,20 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'
+          python-version: '3.10'
 
       - name: Install dependencies
-        run: pip install requests paho-mqtt
+        run: |
+          pip install requests paho-mqtt
 
-      - name: Run BTC MQTT script
-        run: python btc_push.py
+      - name: Run update script
+        env:
+          # เช็กให้ตรงกับชื่อ Secrets ที่ตั้งไว้ใน Settings > Secrets
+          ULANZI_TOKEN: ${{ secrets.ULANZI_TOKEN }}
+          DEVICE_ID: ${{ secrets.DEVICE_ID }}
+          MQTT_HOST: ${{ secrets.MQTT_HOST }}
+          MQTT_PORT: ${{ secrets.MQTT_PORT }}
+          MQTT_USER: ${{ secrets.MQTT_USER }}
+          MQTT_PASS: ${{ secrets.MQTT_PASS }}
+        run: |
+          python update_btc.py
