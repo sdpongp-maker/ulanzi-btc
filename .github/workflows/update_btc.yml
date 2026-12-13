@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  update-price:
+  send-btc-price:
     runs-on: ubuntu-latest
 
     steps:
@@ -24,7 +24,6 @@ jobs:
 
       - name: Run update script
         env:
-          # เช็กให้ตรงกับชื่อ Secrets ที่ตั้งไว้ใน Settings > Secrets
           ULANZI_TOKEN: ${{ secrets.ULANZI_TOKEN }}
           DEVICE_ID: ${{ secrets.DEVICE_ID }}
           MQTT_HOST: ${{ secrets.MQTT_HOST }}
