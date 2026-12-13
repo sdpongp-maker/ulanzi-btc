@@ -31,4 +31,4 @@ jobs:
           MQTT_USER: ${{ secrets.MQTT_USER }}
           MQTT_PASS: ${{ secrets.MQTT_PASS }}
         run: |
-          python update_btc.py
+          python btc_push.py
